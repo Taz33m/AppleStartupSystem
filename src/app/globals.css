@@ -1,0 +1,122 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body {
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  color: #0f172a;
+  background-color: white;
+  margin: 0;
+  padding: 0;
+  overscroll-behavior: none;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@layer components {
+  /* Primary Button */
+  .btn-primary {
+    @apply px-6 py-3 bg-brand-navy text-white font-medium text-sm rounded-lg
+           transition-all duration-200 hover:bg-brand-navy-light
+           inline-flex items-center gap-2;
+  }
+
+  /* Secondary Button */
+  .btn-secondary {
+    @apply px-6 py-3 border border-divider text-ink font-medium text-sm rounded-lg
+           transition-all duration-200 hover:border-brand-navy/30 hover:bg-brand-navy/5
+           inline-flex items-center gap-2;
+  }
+
+  /* Sidebar item */
+  .sidebar-item {
+    @apply flex items-center gap-3 px-3 py-2 text-sm text-brand-gray-medium
+           hover:bg-brand-gray-bg hover:text-brand-gray-dark rounded-lg
+           transition-colors cursor-pointer;
+  }
+
+  .sidebar-item-active {
+    @apply bg-brand-accent-muted text-brand-accent;
+  }
+
+  /* Chat input */
+  .chat-input {
+    @apply w-full px-4 py-3 bg-brand-gray-bg border border-divider rounded-xl
+           focus:outline-none focus:ring-2 focus:ring-brand-accent/20 focus:border-brand-accent
+           placeholder:text-brand-gray-light text-brand-gray-dark;
+  }
+
+  /* Artifact card */
+  .artifact-card {
+    @apply bg-white border border-divider rounded-xl overflow-hidden
+           shadow-sm hover:shadow-md transition-shadow;
+  }
+
+  /* Quick action chip */
+  .action-chip {
+    @apply px-4 py-2 bg-brand-gray-bg border border-divider rounded-full
+           text-sm text-brand-gray-medium hover:bg-brand-accent-muted
+           hover:text-brand-accent hover:border-brand-accent/30
+           transition-colors cursor-pointer flex items-center gap-2;
+  }
+}
+
+#__next {
+  height: 100%;
+  width: 100%;
+}
+
+h1 {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+h2 {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+/* Tabular numbers for data */
+.font-tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" on;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
+}
