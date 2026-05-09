@@ -1,8 +1,6 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useUser } from '@clerk/nextjs';
-import { supabase } from '@/lib/supabase/client';
 import type { ChatMessage } from '@/components/chat-panel';
 import type { Artifact } from '@/types/artifacts';
 
@@ -31,42 +29,36 @@ export interface Deliverable {
 }
 
 export function useSupabaseSession() {
-  const { user, isSignedIn } = useUser();
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [currentSession, setCurrentSession] = useState<ChatSession | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [deliverables, setDeliverables] = useState<Deliverable[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const user = { id: 'anonymous' };
+  const isLocalMode = true;
+
+  const createLocalSession = useCallback((title: string = 'New Chat'): ChatSession => {
+    const now = new Date().toISOString();
+    return {
+      id: `local-${Date.now()}`,
+      user_id: 'anonymous',
+      title,
+      created_at: now,
+      updated_at: now,
+      metadata: { localOnly: true },
+    };
+  }, []);
 
   // Load all sessions on mount
   useEffect(() => {
-    if (!isSignedIn || !user?.id) return;
-
-    const loadSessions = async () => {
-      try {
-        const response = await fetch('/api/chat-sessions');
-        if (response.ok) {
-          const data = await response.json();
-          setSessions(data.sessions || []);
-          
-          // If there are sessions, load the most recent one
-          if (data.sessions?.length > 0) {
-            await loadSession(data.sessions[0].id);
-          } else {
-            // Create a new session if none exist
-            await createSession('New Chat');
-          }
-        }
-      } catch (error) {
-        console.error('Failed to load sessions:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadSessions();
-  }, [isSignedIn, user?.id]);
+    const localSession = createLocalSession('Public Drive Deck');
+    setCurrentSession(localSession);
+    setSessions([localSession]);
+    setMessages([]);
+    setDeliverables([]);
+    setLoading(false);
+  }, [createLocalSession]);
 
   // Load a specific session with its messages and deliverables
   const loadSession = useCallback(async (sessionId: string) => {
@@ -100,7 +92,14 @@ export function useSupabaseSession() {
 
   // Create a new session
   const createSession = useCallback(async (title: string = 'New Chat') => {
-    if (!user?.id) return null;
+    if (isLocalMode || !user?.id) {
+      const localSession = createLocalSession(title);
+      setCurrentSession(localSession);
+      setMessages([]);
+      setDeliverables([]);
+      setSessions((prev) => [localSession, ...prev]);
+      return localSession;
+    }
 
     try {
       setSaving(true);
@@ -124,14 +123,27 @@ export function useSupabaseSession() {
       setSaving(false);
     }
     return null;
-  }, [user?.id]);
+  }, [user?.id, isLocalMode, createLocalSession]);
 
   // Add a message to the current session
   const addMessage = useCallback(async (message: ChatMessage) => {
-    if (!currentSession?.id || !user?.id) return;
+    if (!currentSession?.id) return;
 
     // Optimistically update UI
     setMessages((prev) => [...prev, message]);
+
+    if (isLocalMode || !user?.id) {
+      if (message.role === 'user' && messages.length === 0) {
+        const newTitle = message.content.slice(0, 50) + (message.content.length > 50 ? '...' : '');
+        setCurrentSession((prev) => prev ? { ...prev, title: newTitle, updated_at: new Date().toISOString() } : null);
+        setSessions((prev) =>
+          prev.map((s) =>
+            s.id === currentSession.id ? { ...s, title: newTitle, updated_at: new Date().toISOString() } : s
+          )
+        );
+      }
+      return;
+    }
 
     try {
       await fetch(`/api/chat-sessions/${currentSession.id}/messages`, {
@@ -164,19 +176,19 @@ export function useSupabaseSession() {
     } catch (error) {
       console.error('Failed to save message:', error);
     }
-  }, [currentSession?.id, user?.id, messages.length]);
+  }, [currentSession?.id, user?.id, messages.length, isLocalMode]);
 
   // Add a deliverable - returns the new deliverable with Supabase ID
   const addDeliverable = useCallback(async (artifact: Artifact): Promise<Deliverable | null> => {
-    if (!currentSession?.id || !user?.id) return null;
+    if (!currentSession?.id) return null;
 
     // For ephemeral artifact types (drive, gmail), add to local state only
     // These are live connection viewers, not persisted deliverables
-    if (artifact.type === 'drive' || artifact.type === 'gmail') {
+    if (artifact.type === 'drive' || artifact.type === 'gmail' || isLocalMode || !user?.id) {
       // Add to local state with a generated structure matching Deliverable type
       const localDeliverable: Deliverable = {
         id: artifact.id,
-        user_id: user.id,
+        user_id: user?.id || 'anonymous',
         session_id: currentSession.id,
         type: artifact.type,
         title: artifact.title,
@@ -215,12 +227,10 @@ export function useSupabaseSession() {
       console.error('Failed to save deliverable:', error);
     }
     return null;
-  }, [currentSession?.id, user?.id]);
+  }, [currentSession?.id, user?.id, isLocalMode]);
 
   // Update a deliverable
   const updateDeliverable = useCallback(async (id: string, updates: Partial<Artifact>) => {
-    if (!user?.id) return;
-
     // Optimistically update UI
     setDeliverables((prev) =>
       prev.map((d) =>
@@ -236,6 +246,8 @@ export function useSupabaseSession() {
           : d
       )
     );
+
+    if (isLocalMode || !user?.id) return;
 
     try {
       const response = await fetch('/api/deliverables', {
@@ -259,10 +271,22 @@ export function useSupabaseSession() {
     } catch (error) {
       console.error('Failed to update deliverable:', error);
     }
-  }, [user?.id, currentSession?.id, loadSession]);
+  }, [user?.id, currentSession?.id, loadSession, isLocalMode]);
 
   // Delete a session
   const deleteSession = useCallback(async (sessionId: string) => {
+    if (isLocalMode || !user?.id) {
+      setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+      if (currentSession?.id === sessionId) {
+        const localSession = createLocalSession('Public Drive Deck');
+        setCurrentSession(localSession);
+        setSessions([localSession]);
+        setMessages([]);
+        setDeliverables([]);
+      }
+      return;
+    }
+
     try {
       const response = await fetch(`/api/chat-sessions/${sessionId}`, {
         method: 'DELETE',
@@ -284,7 +308,7 @@ export function useSupabaseSession() {
     } catch (error) {
       console.error('Failed to delete session:', error);
     }
-  }, [currentSession?.id, sessions, loadSession, createSession]);
+  }, [currentSession?.id, sessions, loadSession, createSession, isLocalMode, user?.id, createLocalSession]);
 
   // Switch to a different session
   const switchSession = useCallback((sessionId: string) => {
@@ -312,32 +336,13 @@ export function useSupabaseSession() {
 
 // Hook to get deliverables by type (for the sidebar)
 export function useDeliverables(type?: 'doc' | 'slides' | 'sheet') {
-  const { user, isSignedIn } = useUser();
   const [deliverables, setDeliverables] = useState<Deliverable[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!isSignedIn || !user?.id) return;
-
-    const loadDeliverables = async () => {
-      try {
-        const url = type
-          ? `/api/deliverables?type=${type}`
-          : '/api/deliverables';
-        const response = await fetch(url);
-        if (response.ok) {
-          const data = await response.json();
-          setDeliverables(data.deliverables || []);
-        }
-      } catch (error) {
-        console.error('Failed to load deliverables:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadDeliverables();
-  }, [isSignedIn, user?.id, type]);
+    setDeliverables([]);
+    setLoading(false);
+  }, [type]);
 
   return { deliverables, loading };
 }

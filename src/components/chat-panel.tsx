@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
-import { Send, Paperclip, FileText, Presentation, Table, Search, Loader2, ExternalLink } from 'lucide-react';
+import { Send, Paperclip, Presentation, Database, Loader2, ExternalLink } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 
 export interface Citation {
@@ -32,10 +32,8 @@ interface ChatPanelProps {
 }
 
 const quickActions = [
-  { id: 'docs', icon: <FileText className="w-4 h-4" />, image: null, label: 'Docs' },
-  { id: 'slides', icon: null, image: '/GSlides.png', label: 'Slides' },
-  { id: 'sheets', icon: null, image: '/GSheets.png', label: 'Sheets' },
-  { id: 'research', icon: <Search className="w-4 h-4" />, image: null, label: 'Deep Research' },
+  { id: 'drive-deck', icon: <Presentation className="w-4 h-4" />, image: null, label: 'Create deck from Drive' },
+  { id: 'demo-workspace', icon: <Database className="w-4 h-4" />, image: null, label: 'Use Demo Workspace' },
 ];
 
 export function ChatPanel({
@@ -95,10 +93,10 @@ export function ChatPanel({
               />
             </div>
             <h2 className="text-2xl font-semibold text-ink mb-2">
-              What can I help you build?
+              Create a pitch deck from your company context
             </h2>
             <p className="text-muted text-center max-w-md mb-8">
-              I can help you find incubators, draft emails to VCs, create pitch decks, and build financial models.
+              Paste a public Google Drive link or use the seeded demo workspace to generate a source-backed investor deck.
             </p>
 
             {/* Quick Action Chips */}
@@ -138,10 +136,10 @@ export function ChatPanel({
                 if (hasDriveContent) {
                   // Drive-aware prompts
                   return [
-                    "Summarize what's in my Niura Master Drive",
-                    "What are our key metrics and runway?",
-                    "Draft a pitch based on my existing deck",
-                    "What does my financial model project for next year?",
+                    'Create a pitch deck from this public Google Drive link: ',
+                    'Turn this public Google Doc into a seed deck: ',
+                    'Build a Google Slides deck from this public Sheet: ',
+                    'Create a 10-slide investor presentation from this public Drive file: ',
                   ].map((prompt, index) => (
                     <button
                       key={index}
@@ -154,10 +152,10 @@ export function ChatPanel({
                 } else {
                   // Default prompts
                   return [
-                    'Find YC-like incubators accepting AI startups',
-                    'Draft outreach emails to seed VCs in fintech',
-                    'Create a 10-slide pitch deck for our Series A',
-                    'Build a 3-year financial projection',
+                    'Use the seeded demo workspace to create a pitch deck',
+                    'Create a pitch deck from this public Google Drive link: ',
+                    'Build a 10-slide investor deck from this public Doc: ',
+                    'Make a Google Slides deck from this public company context: ',
                   ].map((prompt, index) => (
                     <button
                       key={index}

@@ -29,6 +29,7 @@ export function ArtifactContent({
   const [exportUrl, setExportUrl] = useState<string | null>(null);
   const [editedContent, setEditedContent] = useState<SheetContent | null>(null);
   const [hasChanges, setHasChanges] = useState(false);
+  const sourceMode = artifact.sourceData?.sourceMode || artifact.content?.sourceMode;
 
   const handleDownload = () => {
     let content = '';
@@ -124,6 +125,15 @@ export function ArtifactContent({
 
       if (data.success && data.googleUrl) {
         setExportUrl(data.googleUrl);
+        onUpdate?.({
+          status: 'exported',
+          googleId: data.googleId,
+          content: {
+            ...artifact.content,
+            googleSlidesUrl: artifact.type === 'slides' ? data.googleUrl : artifact.content?.googleSlidesUrl,
+            exportedToGoogle: true,
+          },
+        });
         window.open(data.googleUrl, '_blank');
       } else if (data.fallback === 'download') {
         setExportError(data.message || 'Google export not available. Please download the file.');
@@ -205,6 +215,21 @@ export function ArtifactContent({
           <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${getStatusColor()}`}>
             {artifact.status.toUpperCase()}
           </span>
+          {sourceMode === 'demo_seed' && (
+            <span className="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-amber-100 text-amber-700">
+              DEMO MODE
+            </span>
+          )}
+          {sourceMode === 'live_drive' && (
+            <span className="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-blue-100 text-blue-700">
+              LIVE DRIVE
+            </span>
+          )}
+          {sourceMode === 'public_drive' && (
+            <span className="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-emerald-100 text-emerald-700">
+              PUBLIC DRIVE
+            </span>
+          )}
           {artifact.type === 'drive' && isStarred && (
             <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
           )}
@@ -257,6 +282,16 @@ export function ArtifactContent({
       </div>
 
       {/* Content */}
+      {sourceMode === 'demo_seed' && (
+        <div className="px-4 py-2 border-b border-amber-200 bg-amber-50 text-xs text-amber-800">
+          Demo Mode: this artifact was generated from bundled seeded workspace data, not from a live Google Drive folder.
+        </div>
+      )}
+      {sourceMode === 'public_drive' && (
+        <div className="px-4 py-2 border-b border-emerald-200 bg-emerald-50 text-xs text-emerald-800">
+          Public Drive Mode: this artifact was generated from public Google Drive links. No account access was used.
+        </div>
+      )}
       <div className="flex-1 overflow-auto bg-brand-gray-bg p-4">
         <div className="h-full bg-white rounded-lg shadow-sm border border-divider overflow-auto">
           {renderContent()}

@@ -1,24 +1,20 @@
-import { SignUp } from "@clerk/nextjs";
+import Link from 'next/link';
 
 export default function SignUpPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-brand-navy to-slate-900">
-      <SignUp
-        appearance={{
-          elements: {
-            rootBox: "mx-auto",
-            card: "bg-white/10 backdrop-blur-lg border border-white/20",
-            headerTitle: "text-white",
-            headerSubtitle: "text-slate-300",
-            socialButtonsBlockButton: "bg-white/10 border-white/20 text-white hover:bg-white/20",
-            formFieldLabel: "text-slate-300",
-            formFieldInput: "bg-white/10 border-white/20 text-white",
-            footerActionLink: "text-brand-accent hover:text-blue-400",
-          },
-        }}
-        afterSignUpUrl="/dashboard"
-        signInUrl="/sign-in"
-      />
+    <div className="min-h-screen flex items-center justify-center bg-white px-6">
+      <div className="max-w-md text-center">
+        <h1 className="text-2xl font-semibold text-ink">Accounts are not required</h1>
+        <p className="mt-3 text-sm text-brand-gray-medium">
+          Paste a public Google Drive link in the dashboard to generate a pitch deck.
+        </p>
+        <Link
+          href="/dashboard"
+          className="inline-flex mt-6 px-4 py-2 rounded-lg bg-brand-heat text-white text-sm font-medium hover:bg-brand-heat-light"
+        >
+          Open dashboard
+        </Link>
+      </div>
     </div>
   );
 }

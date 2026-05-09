@@ -194,6 +194,146 @@ export async function createGoogleSlides(
     }
 
     const presentation = await createResponse.json();
+
+    const requests: any[] = [];
+    const defaultSlideId = presentation.slides?.[0]?.objectId;
+    if (defaultSlideId) {
+      requests.push({ deleteObject: { objectId: defaultSlideId } });
+    }
+
+    slides.slice(0, 20).forEach((slide, index) => {
+      const slideId = `slide_${index}_${Date.now()}`.replace(/[^a-zA-Z0-9_]/g, '_');
+      const titleId = `${slideId}_title`;
+      const bodyId = `${slideId}_body`;
+      const isTitleSlide = index === 0;
+      const bodyText = isTitleSlide
+        ? slide.subtitle || ''
+        : (slide.bullets || []).join('\n');
+
+      requests.push(
+        {
+          createSlide: {
+            objectId: slideId,
+            insertionIndex: index,
+            slideLayoutReference: { predefinedLayout: 'BLANK' },
+          },
+        },
+        {
+          createShape: {
+            objectId: titleId,
+            shapeType: 'TEXT_BOX',
+            elementProperties: {
+              pageObjectId: slideId,
+              size: {
+                height: { magnitude: isTitleSlide ? 90 : 56, unit: 'PT' },
+                width: { magnitude: 620, unit: 'PT' },
+              },
+              transform: {
+                scaleX: 1,
+                scaleY: 1,
+                translateX: 48,
+                translateY: isTitleSlide ? 165 : 44,
+                unit: 'PT',
+              },
+            },
+          },
+        },
+        {
+          insertText: {
+            objectId: titleId,
+            insertionIndex: 0,
+            text: slide.title || '',
+          },
+        },
+        {
+          updateTextStyle: {
+            objectId: titleId,
+            style: {
+              fontSize: { magnitude: isTitleSlide ? 34 : 24, unit: 'PT' },
+              bold: true,
+              foregroundColor: {
+                opaqueColor: {
+                  rgbColor: isTitleSlide
+                    ? { red: 0.98, green: 0.36, blue: 0.1 }
+                    : { red: 0.15, green: 0.15, blue: 0.15 },
+                },
+              },
+            },
+            fields: 'fontSize,bold,foregroundColor',
+          },
+        }
+      );
+
+      if (bodyText) {
+        requests.push(
+          {
+            createShape: {
+              objectId: bodyId,
+              shapeType: 'TEXT_BOX',
+              elementProperties: {
+                pageObjectId: slideId,
+                size: {
+                  height: { magnitude: isTitleSlide ? 120 : 300, unit: 'PT' },
+                  width: { magnitude: 600, unit: 'PT' },
+                },
+                transform: {
+                  scaleX: 1,
+                  scaleY: 1,
+                  translateX: 58,
+                  translateY: isTitleSlide ? 255 : 115,
+                  unit: 'PT',
+                },
+              },
+            },
+          },
+          {
+            insertText: {
+              objectId: bodyId,
+              insertionIndex: 0,
+              text: bodyText,
+            },
+          },
+          {
+            updateTextStyle: {
+              objectId: bodyId,
+              style: {
+                fontSize: { magnitude: isTitleSlide ? 16 : 15, unit: 'PT' },
+                foregroundColor: {
+                  opaqueColor: { rgbColor: { red: 0.25, green: 0.25, blue: 0.25 } },
+                },
+              },
+              fields: 'fontSize,foregroundColor',
+            },
+          }
+        );
+
+        if (!isTitleSlide && slide.bullets && slide.bullets.length > 0) {
+          requests.push({
+            createParagraphBullets: {
+              objectId: bodyId,
+              textRange: { type: 'ALL' },
+              bulletPreset: 'BULLET_DISC_CIRCLE_SQUARE',
+            },
+          });
+        }
+      }
+    });
+
+    if (requests.length > 0) {
+      const updateResponse = await fetch(`${GOOGLE_API_BASE}/slides/v1/presentations/${presentation.presentationId}:batchUpdate`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ requests }),
+      });
+
+      if (!updateResponse.ok) {
+        const error = await updateResponse.json().catch(() => ({}));
+        return { success: false, error: error.error?.message || 'Failed to populate presentation' };
+      }
+    }
     
     return {
       success: true,

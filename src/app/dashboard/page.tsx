@@ -7,6 +7,7 @@ import { ArtifactTabs } from '@/components/artifact-tabs';
 import { ArtifactContent } from '@/components/artifact-content';
 import { useSupabaseSession } from '@/hooks/useSupabaseSession';
 import type { Artifact } from '@/types/artifacts';
+import { DEMO_WORKSPACE_NAME, demoWorkspaceDriveItems } from '@/lib/deck/demo-workspace';
 
 export default function DashboardPage() {
   const {
@@ -205,6 +206,41 @@ export default function DashboardPage() {
 
   const handleQuickAction = useCallback(
     async (action: string) => {
+      if (action === 'drive-deck') {
+        handleSendMessage('Create a pitch deck from this public Google Drive link:');
+        return;
+      }
+
+      if (action === 'demo-workspace') {
+        const demoArtifact: Artifact = {
+          id: `demo-drive-${Date.now()}`,
+          type: 'drive',
+          title: DEMO_WORKSPACE_NAME,
+          content: {
+            folderId: 'demo-seed',
+            folderName: DEMO_WORKSPACE_NAME,
+            items: demoWorkspaceDriveItems(),
+            sourceMode: 'demo_seed',
+            fileCount: demoWorkspaceDriveItems().length,
+          },
+          sourceData: {
+            sourceMode: 'demo_seed',
+            sources: demoWorkspaceDriveItems().map((item) => ({
+              id: item.id,
+              title: item.name,
+              type: 'drive',
+              excerpt: 'Seeded demo workspace file',
+            })),
+          },
+          status: 'ready',
+          createdAt: new Date(),
+        };
+        const saved = await addDeliverable(demoArtifact);
+        if (saved) setActiveArtifactId(saved.id);
+        handleSendMessage('Use the seeded demo workspace to create a pitch deck');
+        return;
+      }
+
       if (action === 'docs') {
         const newDocArtifact: Artifact = {
           id: `doc-${Date.now()}`,

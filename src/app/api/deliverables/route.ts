@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
-import { supabase } from '@/lib/supabase/client';
+import { getServiceSupabase } from '@/lib/supabase/google-tokens';
 
 // GET - List user's deliverables
 export async function GET(request: NextRequest) {
@@ -9,6 +9,7 @@ export async function GET(request: NextRequest) {
     if (!userId) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
     }
+    const supabase = getServiceSupabase();
 
     const { searchParams } = new URL(request.url);
     const type = searchParams.get('type');
@@ -49,6 +50,7 @@ export async function POST(request: NextRequest) {
     if (!userId) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
     }
+    const supabase = getServiceSupabase();
 
     const {
       session_id,
@@ -96,6 +98,7 @@ export async function PATCH(request: NextRequest) {
     if (!userId) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
     }
+    const supabase = getServiceSupabase();
 
     const { id, title, content, status, google_id } = await request.json();
 
@@ -136,6 +139,7 @@ export async function DELETE(request: NextRequest) {
     if (!userId) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
     }
+    const supabase = getServiceSupabase();
 
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');

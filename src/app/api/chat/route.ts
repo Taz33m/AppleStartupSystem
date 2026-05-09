@@ -7,8 +7,18 @@ import { sendEmail as sendEmailViaResend } from '@/lib/resend';
 import { parseDocument, fillForm } from '@/lib/reducto';
 import type { Artifact } from '@/types/artifacts';
 import type OpenAI from 'openai';
-import { buildSources, type Source } from '@/lib/chat-citations';
+import { type Source } from '@/lib/chat-citations';
 import { getGoogleTokens } from '@/lib/supabase/google-tokens';
+import {
+  buildDeckArtifact,
+  extractPublicGoogleDriveLinks,
+  getDemoDeckSourceContext,
+  getLiveDriveDeckSourceContext,
+  getPublicDriveDeckSourceContext,
+  isDeckRequest,
+  isDemoDeckRequest,
+  isNonMvpRequest,
+} from '@/lib/deck/deck-pipeline';
 
 const SYSTEM_PROMPT_BASE = `IDENTITY
 You are AppleStartup, an AI operations layer for startup founders. You help find incubators, draft VC emails, create pitch decks, and build financial models.
@@ -90,11 +100,74 @@ ALWAYS DO:
 
 export async function POST(request: NextRequest) {
   try {
-    const { userId } = await auth();
     const { message, history = [], artifacts = [] } = await request.json();
 
     if (!message) {
       return NextResponse.json({ error: 'Message is required' }, { status: 400 });
+    }
+
+    let userId: string | null = null;
+    try {
+      const authResult = await auth();
+      userId = authResult.userId;
+    } catch {
+      userId = null;
+    }
+
+    const existingDemoWorkspace = Array.isArray(artifacts) && artifacts.some((artifact: any) =>
+      artifact?.sourceData?.sourceMode === 'demo_seed' ||
+      artifact?.content?.sourceMode === 'demo_seed'
+    );
+
+    if (isDeckRequest(message)) {
+      const publicLinks = extractPublicGoogleDriveLinks(message);
+      const useDemo = isDemoDeckRequest(message) || existingDemoWorkspace;
+      const context = useDemo
+        ? getDemoDeckSourceContext()
+        : publicLinks.length > 0
+          ? await getPublicDriveDeckSourceContext(publicLinks)
+          : userId
+            ? await getLiveDriveDeckSourceContext(userId)
+            : null;
+
+      if (!context) {
+        return NextResponse.json({
+          response: 'Paste a public Google Docs, Sheets, Slides, or Drive file link, or choose “Use Demo Workspace” to generate the hackathon MVP deck with seeded data.',
+          artifacts: [],
+          sources: [],
+        });
+      }
+
+      const deckArtifact = buildDeckArtifact(context);
+      const sources: Source[] = context.citations.map((source) => ({
+        id: source.id,
+        type: 'drive',
+        title: source.title,
+        url: source.url,
+        snippet: source.excerpt,
+      }));
+
+      return NextResponse.json({
+        response: context.sourceMode === 'demo_seed'
+          ? 'Demo Mode: created a 10-slide source-backed pitch deck from the seeded workspace.'
+          : context.sourceMode === 'public_drive'
+            ? `Created a 10-slide source-backed pitch deck from ${context.files.length} public Google Drive link${context.files.length === 1 ? '' : 's'}.`
+          : `Created a 10-slide source-backed pitch deck from ${context.files.length} Drive files in ${context.folderName}.`,
+        artifacts: [deckArtifact],
+        sources,
+        toolCalls: [{
+          name: 'create_drive_pitch_deck',
+          arguments: { sourceMode: context.sourceMode, fileCount: context.files.length },
+        }],
+      });
+    }
+
+    if (isNonMvpRequest(message)) {
+      return NextResponse.json({
+        response: 'This hackathon MVP is currently focused on Drive-to-deck. Use “Create a pitch deck from my Drive” or “Use Demo Workspace” for the reliable end-to-end flow. Other workflows are intentionally disabled so demo data is not mistaken for live results.',
+        artifacts: [],
+        sources: [],
+      });
     }
 
     const openai = getAIClient();

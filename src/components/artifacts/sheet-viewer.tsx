@@ -30,7 +30,7 @@ export function SheetViewer({ content, onContentChange, readOnly = false }: Shee
     if (!file) return;
 
     if (!isValidExcelFile(file)) {
-      setImportError('Please upload a valid Excel (.xlsx, .xls) or CSV file');
+      setImportError('Please upload a valid CSV file. Excel parsing is disabled in this MVP.');
       return;
     }
 
@@ -116,7 +116,7 @@ export function SheetViewer({ content, onContentChange, readOnly = false }: Shee
               type="file"
               ref={fileInputRef}
               onChange={handleFileSelect}
-              accept=".xlsx,.xls,.csv"
+              accept=".csv"
               className="hidden"
             />
             <button
@@ -125,7 +125,7 @@ export function SheetViewer({ content, onContentChange, readOnly = false }: Shee
               className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-brand-gray-medium hover:text-brand-gray-dark hover:bg-white rounded-lg transition-colors disabled:opacity-50"
             >
               <Upload className="w-4 h-4" />
-              {isImporting ? 'Importing...' : 'Import Excel'}
+              {isImporting ? 'Importing...' : 'Import CSV'}
             </button>
           </div>
         </div>
@@ -135,7 +135,7 @@ export function SheetViewer({ content, onContentChange, readOnly = false }: Shee
           <div className="max-w-4xl mx-auto">
             <h3 className="text-lg font-semibold text-ink mb-2">Start with a template</h3>
             <p className="text-sm text-brand-gray-medium mb-6">
-              Choose a pre-built template or import your own Excel file
+              Choose a pre-built template or import your own CSV file
             </p>
 
             {importError && (
@@ -166,7 +166,7 @@ export function SheetViewer({ content, onContentChange, readOnly = false }: Shee
                 <div>
                   <h4 className="font-medium text-ink text-sm">AI-Powered Spreadsheet Assistant</h4>
                   <p className="text-xs text-brand-gray-medium mt-1">
-                    Import any Excel file and ask the AI to modify it. Try: 
+                    Import any CSV file and ask the AI to modify it. Try:
                     "Add a growth projection column" or "Calculate the runway for 18 months"
                   </p>
                 </div>
@@ -199,7 +199,7 @@ export function SheetViewer({ content, onContentChange, readOnly = false }: Shee
               type="file"
               ref={fileInputRef}
               onChange={handleFileSelect}
-              accept=".xlsx,.xls,.csv"
+              accept=".csv"
               className="hidden"
             />
             <button

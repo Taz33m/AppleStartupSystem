@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import type { SheetData } from './templates';
 
 export interface ExcelImportResult {
@@ -9,10 +8,22 @@ export interface ExcelImportResult {
 }
 
 /**
- * Import Excel/CSV file and convert to sheet data format
+ * Import CSV file and convert to sheet data format.
+ * XLS/XLSX parsing is intentionally disabled for the MVP because the xlsx
+ * package has unresolved security advisories.
  */
 export async function importExcelFile(file: File): Promise<ExcelImportResult> {
   return new Promise((resolve) => {
+    if (!file.name.toLowerCase().endsWith('.csv') && file.type !== 'text/csv') {
+      resolve({
+        success: false,
+        sheets: [],
+        fileName: file.name,
+        error: 'Only CSV import is enabled in this MVP. Excel parsing is disabled until a safe parser is selected.',
+      });
+      return;
+    }
+
     const reader = new FileReader();
     
     reader.onload = (e) => {
@@ -23,28 +34,13 @@ export async function importExcelFile(file: File): Promise<ExcelImportResult> {
           return;
         }
 
-        // Parse workbook
-        const workbook = XLSX.read(data, { type: 'binary' });
-        
-        const sheets: SheetData[] = workbook.SheetNames.map(sheetName => {
-          const worksheet = workbook.Sheets[sheetName];
-          
-          // Convert to JSON array (preserving raw values)
-          const jsonData = XLSX.utils.sheet_to_json(worksheet, { 
-            header: 1,
-            defval: '',
-            raw: false,
-          }) as (string | number | null)[][];
-          
-          // Auto-calculate column widths based on content
-          const columnWidths = calculateColumnWidths(jsonData);
-          
-          return {
-            name: sheetName,
-            data: jsonData,
-            columnWidths,
-          };
-        });
+        const text = String(data);
+        const jsonData = parseCSV(text);
+        const sheets: SheetData[] = [{
+          name: file.name.replace(/\.csv$/i, '') || 'Imported CSV',
+          data: jsonData,
+          columnWidths: calculateColumnWidths(jsonData),
+        }];
 
         resolve({
           success: true,
@@ -71,36 +67,23 @@ export async function importExcelFile(file: File): Promise<ExcelImportResult> {
       });
     };
 
-    reader.readAsBinaryString(file);
+    reader.readAsText(file);
   });
 }
 
 /**
- * Export sheet data to Excel file
+ * Export sheet data to CSV file. Kept as exportToExcel for legacy callers.
  */
 export function exportToExcel(sheets: SheetData[], fileName: string): void {
-  const workbook = XLSX.utils.book_new();
-  
-  sheets.forEach(sheet => {
-    const worksheet = XLSX.utils.aoa_to_sheet(sheet.data);
-    
-    // Apply column widths if available
-    if (sheet.columnWidths) {
-      worksheet['!cols'] = sheet.columnWidths.map(width => ({ wpx: width }));
-    }
-    
-    XLSX.utils.book_append_sheet(workbook, worksheet, sheet.name);
-  });
-  
-  XLSX.writeFile(workbook, `${fileName}.xlsx`);
+  const firstSheet = sheets[0] || { name: 'Sheet1', data: [] };
+  exportToCSV(firstSheet, fileName);
 }
 
 /**
  * Export sheet data to CSV (first sheet only)
  */
 export function exportToCSV(sheet: SheetData, fileName: string): void {
-  const worksheet = XLSX.utils.aoa_to_sheet(sheet.data);
-  const csv = XLSX.utils.sheet_to_csv(worksheet);
+  const csv = sheet.data.map((row) => row.map(formatCSVCell).join(',')).join('\n');
   
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
@@ -156,17 +139,7 @@ export function extractCellReferences(formula: string): string[] {
  * Validate Excel file type
  */
 export function isValidExcelFile(file: File): boolean {
-  const validTypes = [
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    'application/vnd.ms-excel',
-    'text/csv',
-    'application/vnd.ms-excel.sheet.macroEnabled.12',
-  ];
-  
-  const validExtensions = ['.xlsx', '.xls', '.csv'];
-  
-  return validTypes.includes(file.type) || 
-         validExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
+  return file.type === 'text/csv' || file.name.toLowerCase().endsWith('.csv');
 }
 
 /**
@@ -174,4 +147,19 @@ export function isValidExcelFile(file: File): boolean {
  */
 export function getFileExtension(fileName: string): string {
   return fileName.slice(((fileName.lastIndexOf('.') - 1) >>> 0) + 2).toLowerCase();
+}
+
+function parseCSV(text: string): (string | number | null)[][] {
+  return text
+    .split(/\r?\n/)
+    .filter((line) => line.trim().length > 0)
+    .map((line) => line.split(',').map((cell) => cell.trim()));
+}
+
+function formatCSVCell(cell: string | number | null): string {
+  const value = cell === null || cell === undefined ? '' : String(cell);
+  if (/[",\n]/.test(value)) {
+    return `"${value.replace(/"/g, '""')}"`;
+  }
+  return value;
 }

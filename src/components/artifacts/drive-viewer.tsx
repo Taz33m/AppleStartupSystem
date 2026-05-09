@@ -20,6 +20,7 @@ export function DriveViewer({ content }: DriveViewerProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [viewMode, setViewMode] = useState<'tree' | 'grid'>('tree');
+  const isDemoWorkspace = (content as any).sourceMode === 'demo_seed';
 
   const handleToggleFolder = (itemId: string) => {
     const toggleItem = (items: DriveItem[]): DriveItem[] => {
@@ -248,7 +249,7 @@ export function DriveViewer({ content }: DriveViewerProps) {
         <div className="flex-1">
           <h3 className="font-semibold text-ink">{content.folderName}</h3>
           <p className="text-xs text-brand-gray-medium">
-            {items.length} items • Last updated {formatDate(content.items[0]?.modifiedTime || new Date().toISOString())}
+            {items.length} items • {isDemoWorkspace ? 'Demo Mode' : `Last updated ${formatDate(content.items[0]?.modifiedTime || new Date().toISOString())}`}
           </p>
         </div>
         
@@ -334,9 +335,13 @@ export function DriveViewer({ content }: DriveViewerProps) {
 
             {/* AI Analysis Hint */}
             <div className="mt-6 p-3 bg-brand-accent-muted/30 rounded-lg">
-              <p className="text-xs text-brand-accent font-medium mb-1">💡 AI Has Full Context</p>
+              <p className="text-xs text-brand-accent font-medium mb-1">
+                {isDemoWorkspace ? 'Demo Workspace' : 'AI Has Drive Context'}
+              </p>
               <p className="text-[10px] text-brand-gray-medium">
-                The AI has already ingested all files in this folder. Just ask any question!
+                {isDemoWorkspace
+                  ? 'Seeded files are bundled for the hackathon demo and are clearly labeled as demo data.'
+                  : 'Ask for a pitch deck to generate a source-backed presentation from these files.'}
               </p>
             </div>
           </div>

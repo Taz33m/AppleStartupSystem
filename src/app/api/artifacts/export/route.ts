@@ -11,10 +11,20 @@ import { createGoogleDoc, createGoogleSheet, createGoogleSlides } from '@/lib/go
 
 export async function POST(request: NextRequest) {
   try {
-    const { userId } = await auth();
+    let userId: string | null = null;
+    try {
+      const authResult = await auth();
+      userId = authResult.userId;
+    } catch {
+      userId = null;
+    }
     
     if (!userId) {
-      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+      return NextResponse.json({
+        success: false,
+        fallback: 'download',
+        message: 'Google export needs a connected Google account. Preview and download still work without sign-in.',
+      });
     }
 
     const { artifactId, artifactType, content, title } = await request.json();

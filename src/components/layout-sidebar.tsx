@@ -2,23 +2,18 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { useUser, UserButton, SignInButton, useClerk } from '@clerk/nextjs';
 import {
   PanelLeftClose,
   PanelLeft,
   Plus,
-  FileText,
   Presentation,
-  Table,
+  Database,
   Brain,
   History,
   ChevronRight,
-  LogIn,
-  LogOut,
   Trash2,
   MessageSquare,
 } from 'lucide-react';
-import { GoogleDriveConnector } from './google-drive-connector';
 import type { ChatSession } from '@/hooks/useSupabaseSession';
 
 interface LayoutSidebarProps {
@@ -42,13 +37,12 @@ interface NavItem {
 }
 
 const deliverableItems: NavItem[] = [
-  { id: 'docs', icon: <FileText className="w-4 h-4" />, label: 'Docs', shortcut: '1' },
-  { id: 'slides', icon: <Presentation className="w-4 h-4" />, label: 'Slides', shortcut: '2' },
-  { id: 'sheets', icon: <Table className="w-4 h-4" />, label: 'Sheets', shortcut: '3' },
+  { id: 'drive-deck', icon: <Presentation className="w-4 h-4" />, label: 'Drive to Deck', shortcut: '1' },
+  { id: 'demo-workspace', icon: <Database className="w-4 h-4" />, label: 'Demo Workspace', shortcut: '2', badge: 'Demo' },
 ];
 
 const knowledgeBaseItems: NavItem[] = [
-  { id: 'drive-chat', icon: <Brain className="w-4 h-4" />, label: 'Ask Your Drive', badge: 'RAG' },
+  { id: 'drive-chat', icon: <Brain className="w-4 h-4" />, label: 'Ask Your Drive', badge: 'MVP' },
 ];
 
 function formatSessionDate(dateString: string): string {
@@ -73,8 +67,6 @@ export function LayoutSidebar({
   onDeleteSession,
   loadingSessions = false,
 }: LayoutSidebarProps) {
-  const { isSignedIn, user } = useUser();
-  const { signOut } = useClerk();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<string | null>(null);
 
   const handleDelete = (sessionId: string) => {
@@ -165,6 +157,11 @@ export function LayoutSidebar({
                   {item.shortcut && (
                     <span className="ml-auto text-xs text-brand-gray-light font-mono">
                       {item.shortcut}
+                    </span>
+                  )}
+                  {item.badge && !item.shortcut && (
+                    <span className="ml-auto px-1.5 py-0.5 text-[10px] bg-brand-heat/10 text-brand-heat rounded font-medium">
+                      {item.badge}
                     </span>
                   )}
                 </>
@@ -262,54 +259,15 @@ export function LayoutSidebar({
         )}
       </nav>
 
-      {/* Google Drive Connector */}
-      {isSignedIn && (
-        <GoogleDriveConnector isCollapsed={isCollapsed} />
-      )}
-
-      {/* User Profile / Auth */}
+      {/* Public MVP mode */}
       <div className="p-3 border-t border-divider">
-        {isSignedIn ? (
-          <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-3'}`}>
-            <UserButton
-              afterSignOutUrl="/"
-              appearance={{
-                elements: {
-                  avatarBox: 'w-8 h-8',
-                },
-              }}
-            />
-            {!isCollapsed && (
-              <>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-ink truncate">
-                    {user?.firstName || user?.emailAddresses[0]?.emailAddress?.split('@')[0]}
-                  </p>
-                  <p className="text-[10px] text-brand-gray-light truncate">
-                    {user?.emailAddresses[0]?.emailAddress}
-                  </p>
-                </div>
-                <button
-                  onClick={() => signOut({ redirectUrl: '/' })}
-                  className="p-2 text-brand-gray-medium hover:text-brand-gray-dark hover:bg-brand-gray-bg rounded-lg transition-colors"
-                  title="Sign out"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
-              </>
-            )}
+        {!isCollapsed && (
+          <div className="rounded-lg bg-brand-gray-bg px-3 py-2">
+            <p className="text-xs font-medium text-ink">Public MVP Mode</p>
+            <p className="text-[10px] text-brand-gray-medium mt-1">
+              Paste a public Google Drive link to create a deck. No sign-in required.
+            </p>
           </div>
-        ) : (
-          <SignInButton mode="modal">
-            <button
-              className={`w-full flex items-center gap-3 px-3 py-2 text-brand-gray-medium hover:bg-brand-gray-bg hover:text-brand-gray-dark rounded-lg transition-colors ${
-                isCollapsed ? 'justify-center' : ''
-              }`}
-            >
-              <LogIn className="w-4 h-4" />
-              {!isCollapsed && <span className="text-sm">Sign In</span>}
-            </button>
-          </SignInButton>
         )}
       </div>
     </aside>

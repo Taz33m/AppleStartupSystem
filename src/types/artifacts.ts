@@ -10,6 +10,14 @@ export interface Artifact {
     driveFiles?: string[];
     scrapedUrls?: string[];
     parsedDocs?: string[];
+    sourceMode?: 'live_drive' | 'demo_seed' | 'public_drive';
+    sources?: Array<{
+      id: string;
+      title: string;
+      type: 'drive' | 'web' | 'gmail';
+      url?: string;
+      excerpt?: string;
+    }>;
   };
   status: 'draft' | 'ready' | 'exported' | 'sent';
   googleId?: string;
@@ -33,10 +41,21 @@ export interface SlideContent {
     bullets?: string[];
     imageUrl?: string;
     layout: 'title' | 'bullets' | 'image' | 'two-column' | 'blank';
+    sourceRefs?: string[];
+    needsInput?: boolean;
+    speakerNotes?: string;
   }>;
   googleSlidesUrl?: string;
   exportedToGoogle?: boolean;
   theme?: 'light' | 'dark' | 'brand';
+  sourceMode?: 'live_drive' | 'demo_seed' | 'public_drive';
+  sources?: Array<{
+    id: string;
+    title: string;
+    type: 'drive' | 'web' | 'gmail';
+    url?: string;
+    excerpt?: string;
+  }>;
 }
 
 // Sheet artifact content

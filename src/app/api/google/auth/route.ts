@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
+import { createOAuthState } from '@/lib/google/oauth-state';
 
 // Google OAuth configuration
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
@@ -9,6 +10,9 @@ const GOOGLE_REDIRECT_URI = process.env.GOOGLE_REDIRECT_URI || 'http://localhost
 const SCOPES = [
   'https://www.googleapis.com/auth/drive.readonly',  // Read files
   'https://www.googleapis.com/auth/drive.file',      // Create/edit files
+  'https://www.googleapis.com/auth/documents',       // Create/edit Google Docs
+  'https://www.googleapis.com/auth/spreadsheets',    // Create/edit Google Sheets
+  'https://www.googleapis.com/auth/presentations',   // Create/edit Google Slides
   'https://www.googleapis.com/auth/gmail.readonly',  // Read emails
   'https://www.googleapis.com/auth/gmail.modify',    // Modify emails (labels, archive)
   'https://www.googleapis.com/auth/gmail.send',      // Send emails
@@ -33,8 +37,8 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Build the OAuth URL with state parameter containing userId
-    const state = Buffer.from(JSON.stringify({ userId })).toString('base64');
+    // Build the OAuth URL with a signed, expiring state parameter.
+    const state = createOAuthState(userId);
     
     const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
     authUrl.searchParams.set('client_id', GOOGLE_CLIENT_ID);

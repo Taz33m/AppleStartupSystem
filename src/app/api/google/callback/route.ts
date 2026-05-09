@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { saveGoogleTokens } from '@/lib/supabase/google-tokens';
+import { verifyOAuthState } from '@/lib/google/oauth-state';
 
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
@@ -32,20 +33,12 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(new URL('/dashboard?error=not_configured', request.url));
     }
 
-    // Parse state to get userId
-    let userId: string | null = null;
-    try {
-      if (state) {
-        const stateData = JSON.parse(Buffer.from(state, 'base64').toString());
-        userId = stateData.userId;
-        console.log('[API /google/callback] UserId from state:', userId);
-      }
-    } catch (e) {
-      console.error('[API /google/callback] Failed to parse state:', e);
-    }
+    // Verify signed state to get userId
+    const stateData = verifyOAuthState(state);
+    const userId = stateData?.userId || null;
 
     if (!userId) {
-      console.error('[API /google/callback] No userId in state');
+      console.error('[API /google/callback] Invalid or expired OAuth state');
       return NextResponse.redirect(new URL('/dashboard?error=invalid_state', request.url));
     }
 

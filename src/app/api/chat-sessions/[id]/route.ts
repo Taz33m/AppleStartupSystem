@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
-import { supabase } from '@/lib/supabase/client';
+import { getServiceSupabase } from '@/lib/supabase/google-tokens';
 
 // GET - Get a specific session with its messages
 export async function GET(
@@ -12,6 +12,7 @@ export async function GET(
     if (!userId) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
     }
+    const supabase = getServiceSupabase();
 
     const { id } = await params;
 
@@ -72,6 +73,7 @@ export async function PATCH(
     if (!userId) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
     }
+    const supabase = getServiceSupabase();
 
     const { id } = await params;
     const updates = await request.json();
@@ -106,6 +108,7 @@ export async function DELETE(
     if (!userId) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
     }
+    const supabase = getServiceSupabase();
 
     const { id } = await params;
 

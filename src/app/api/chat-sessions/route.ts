@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
-import { supabase } from '@/lib/supabase/client';
+import { getServiceSupabase } from '@/lib/supabase/google-tokens';
 
 // GET - List user's chat sessions
 export async function GET() {
@@ -9,6 +9,7 @@ export async function GET() {
     if (!userId) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
     }
+    const supabase = getServiceSupabase();
 
     const { data: sessions, error } = await supabase
       .from('chat_sessions')
@@ -36,6 +37,7 @@ export async function POST(request: NextRequest) {
     if (!userId) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
     }
+    const supabase = getServiceSupabase();
 
     const { title = 'New Chat' } = await request.json();
 

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useUser } from '@clerk/nextjs';
-import { Folder, FolderOpen, FileText, Table, Presentation, Image, File, 
+import { Folder, FolderOpen, FileText, Table, Presentation, Image as ImageIcon, File,
          RefreshCw, Check, Unlink, Loader2, ExternalLink, User, AlertCircle } from 'lucide-react';
 
 interface GoogleDriveStatus {
@@ -237,7 +237,7 @@ export function GoogleDriveConnector({ isCollapsed }: GoogleDriveConnectorProps)
     if (mimeType.includes('spreadsheet')) return <Table className="w-4 h-4 text-green-600" />;
     if (mimeType.includes('document')) return <FileText className="w-4 h-4 text-blue-600" />;
     if (mimeType.includes('presentation')) return <Presentation className="w-4 h-4 text-orange-600" />;
-    if (mimeType.includes('image')) return <Image className="w-4 h-4 text-purple-600" />;
+    if (mimeType.includes('image')) return <ImageIcon className="w-4 h-4 text-purple-600" />;
     return <File className="w-4 h-4 text-gray-500" />;
   };
 

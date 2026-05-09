@@ -150,6 +150,7 @@ export function SlidesViewer({ content, onContentChange, readOnly = false }: Sli
             </h3>
             <p className="text-[10px] text-brand-gray-light">
               {slides.length} slides • Press F to present
+              {content.sourceMode === 'demo_seed' ? ' • Demo Mode' : ''}
             </p>
           </div>
         </div>
@@ -242,6 +243,29 @@ export function SlidesViewer({ content, onContentChange, readOnly = false }: Sli
       </div>
 
       {/* Thumbnails */}
+      {content.sources && content.sources.length > 0 && (
+        <div className="px-6 py-2 border-t border-divider bg-white">
+          <p className="text-[10px] font-semibold text-brand-gray-medium uppercase tracking-wider mb-1">
+            Sources
+          </p>
+          <div className="flex gap-2 overflow-x-auto">
+            {content.sources.map((source, index) => (
+              <a
+                key={source.id}
+                href={source.url}
+                target={source.url ? '_blank' : undefined}
+                rel={source.url ? 'noopener noreferrer' : undefined}
+                className="flex-shrink-0 max-w-56 truncate px-2 py-1 rounded bg-brand-gray-bg text-[11px] text-brand-gray-medium hover:text-brand-heat"
+                title={source.excerpt || source.title}
+              >
+                [{index + 1}] {source.title}
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Thumbnails */}
       <div className="flex gap-2 px-6 py-3 border-t border-divider bg-paper overflow-x-auto">
         {slides.map((s, index) => (
           <button
@@ -282,6 +306,11 @@ function renderSlide(slide: any) {
       return (
         <div className="h-full flex flex-col p-12 bg-white">
           <h2 className="text-2xl font-bold text-graphite mb-6">{slide.title}</h2>
+          {slide.needsInput && (
+            <div className="mb-4 inline-flex w-fit px-2 py-1 rounded bg-amber-100 text-amber-700 text-xs font-medium">
+              Needs founder input
+            </div>
+          )}
           <ul className="space-y-4 flex-1">
             {slide.bullets?.map((bullet: string, index: number) => (
               <li key={index} className="flex items-start gap-3 text-lg text-graphite">
@@ -311,6 +340,11 @@ function renderSlide(slide: any) {
       return (
         <div className="h-full flex flex-col p-8 bg-white">
           <h2 className="text-2xl font-bold text-graphite mb-6">{slide.title}</h2>
+          {slide.needsInput && (
+            <div className="mb-4 inline-flex w-fit px-2 py-1 rounded bg-amber-100 text-amber-700 text-xs font-medium">
+              Needs founder input
+            </div>
+          )}
           <div className="flex-1 grid grid-cols-2 gap-6">
             <div className="bg-paper rounded-lg p-4">
               <ul className="space-y-2">
